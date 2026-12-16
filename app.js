@@ -28,7 +28,8 @@ let exams=[
 ['Insurance Surveyor','Surveyor & loss assessor practice',4,'GUKC'],
 ['Corporate Agent','Specified person practice',1,'ALGH'],
 ['Insurance Marketing Firm','Insurance salesperson practice',1,'ARLC'],
-['PoSP','Point of Sales Person practice',1,'ACGH']]
+['PoSP','Point of Sales Person practice',1,'ACGH'],
+['IC-38 Comprehensive Mock Test','Life, General and Motor Insurance',1,'comprehensive']]
 const categories=['All Exams','IC-38 & Agents','IRDAI','Recruitment','Professional'],colors=[['#00856b','#def8ee'],['#3069d9','#e6efff'],['#8050ce','#f2eaff'],['#bc6916','#fff1df'],['#147498','#def5fd'],['#ca5079','#ffeaf1']]
 let filter=0,search=$('input')
 function render(f=filter){
@@ -37,7 +38,7 @@ $('.filters').innerHTML=categories.map((x,i)=>`<button class="${i===f?'on':''}" 
 $('.grid').innerHTML=exams.map(([name,desc,c,t],i)=>{
 if(f&&c!==f||!normalize(name+desc+categories[c]).includes(normalize(search.value)))return ''
 let [fg,bg]=colors[i%6]
-return `<article style="--bg:${bg};--fg:${fg}"><div class=row><div class=icon>${icon(i<4?i:c===4?5:4)}</div><small>${i<3?'IC-38':c===1?'Agent':categories[c]}</small></div><h3>${name}</h3><p>${desc}</p><div class=meta><span>${icon(7)}${sets(i).length} Mock Tests</span><span>${icon(8)}${i===3?"10–90":"10–50"} min</span></div><button onclick="choose(${i})">View Tests ${icon(9)}</button></article>`
+return `<article style="--bg:${bg};--fg:${fg}"><div class=row><div class=icon>${icon(i<4?i:c===4?5:4)}</div><small>${i<3?'IC-38':c===1?'Agent':categories[c]}</small></div><h3>${name}</h3><p>${desc}</p><div class=meta><span>${icon(7)}${sets(i).length} Mock Tests</span><span>${icon(8)}${t==="comprehensive"?"60":i===3?"10–90":"10–50"} min</span></div><button onclick="choose(${i})">View Tests ${icon(9)}</button></article>`
 }).join('')||'No matches. Try another exam or filter.'
 }
 function normalize(x){return x.toLowerCase().replace(/[^a-z0-9]/g,'')}
@@ -55,6 +56,10 @@ let hindi=false,full=false
 function choose(i){
 id=i
 const all=sets(i)
+if(exams[i][3]==='comprehensive'){
+  show(exams[i][0], '<p>Life, General &amp; Motor Insurance · 50 questions · 60 minutes per paper. Practice topics overlap across papers.</p><div class=row><button onclick="hindi=false;choose(id)" aria-pressed="'+!hindi+'">English</button><button onclick="hindi=true;choose(id)" aria-pressed="'+hindi+'">हिन्दी</button></div>'+all.map((paper,j)=>'<button class=option onclick="start('+j+')">'+(hindi?'मॉक टेस्ट '+(j+1):paper.name)+' →</button>').join(''))
+  return
+}
 show(exams[i][0],syllabus(i)+`<button class=option onclick="browse(${i})">${hindi?"प्रश्न बैंक":"Question bank"} · ${hindi?"बिना टाइमर":"Untimed"} →</button>`+([3,4,9,11,17].includes(i)?`<button class=option onclick="writing(${i})">Descriptive writing · Self-review →</button>`:"")+`<div class=row><button class="${!hindi?'primary':''}" onclick="hindi=false;choose(id)">English</button><button class="${hindi?'primary':''}" onclick="hindi=true;choose(id)">हिन्दी</button></div><p>${hindi?'हर प्रश्न के लिए एक मिनट और एक अंक। गलत उत्तर पर अंक नहीं कटेंगे।':'Drills • 1 minute per question, +1 correct, no penalty. Topics overlap. ${i===3?"Phase I simulation uses its own marking.":""}'}</p>`+all.map((s,j)=>(s.pair||s.english)&&hindi?'':`<button class=option onclick="start(${j})">${j+1}. ${s.name} · ${s.full?160:s.long?50:10} ${hindi?'प्रश्न':'Q'}</button>`).reverse().join(''))
 }
 function shuffle(arr){for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
@@ -63,7 +68,7 @@ set=j;active=true;index=0;answers=[]
 full=!!sets(id)[j].full
 let rows=build(id,sets(id)[j],hindi)
 questions=(full?rows:shuffle(rows)).map(q=>[q,shuffle(q.slice(1,5))])
-end=Date.now()+(full?90:questions.length)*60000
+end=Date.now()+(full?90:sets(id)[j].paper!=null?60:questions.length)*60000
 draw();timer=setInterval(tick,500)
 }
 function tick(){
@@ -88,5 +93,5 @@ try{localStorage.insure=JSON.stringify(records)}catch{}
 show(hindi?'उत्तर समीक्षा':'Answer review',`<h2>${score} / ${questions.length} ${full?"marks":hindi?"सही":"correct"}</h2><p>${detail}</p><p>${correct} correct · ${wrong} incorrect · ${questions.length-answers.filter(Boolean).length} skipped</p><button class=primary onclick="choose(id)">${hindi?"अभ्यास देखें":"View tests"}</button>`+questions.map(([q],i)=>`<hr><strong>${i+1}. ${q[0]}</strong><p>${hindi?"आपका उत्तर":"Your answer"} — ${answers[i]||'Skipped'}<br><b>${hindi?"सही उत्तर":"Correct"} — ${q[1]}</b><br>${q[5]}</p>`).join(''))
 }
 function historyView(){show('My Progress','<p>Attempts on this browser</p>'+(records.map(r=>`<button class=option onclick="choose(${r.id})">${r.date} · ${exams[r.id][0]} · Mock ${r.set+1} <b>${r.score}/${r.total||10}</b></button>`).join('')||'Complete your first mock test to see your scores here.'))}
-function faq(){show('FAQs','<details open><summary>How many exams are covered?</summary>26 exam and qualification tracks, counting IC-38 streams separately. Availability and eligibility vary by notification.</details><details><summary>Are these official papers?</summary>No. These original practice sets share questions across exams. Check each test menu for source dates and scope. Check official notices for current patterns.</details><details><summary>How do tests work?</summary>Short drills last 10 minutes and mixed tests last 50 minutes. The IRDAI Phase I simulation lasts 90 minutes. Submit or wait for automatic scoring. Refreshing ends an unfinished attempt.</details>')}
+function faq(){show('FAQs','<details open><summary>How many exams are covered?</summary>27 practice tracks, counting IC-38 streams separately. Availability and eligibility vary by notification.</details><details><summary>Are these official papers?</summary>No. These original practice sets share questions across exams. Check each test menu for source dates and scope. Check official notices for current patterns.</details><details><summary>How do tests work?</summary>Short drills last 10 minutes and mixed tests last 50 minutes. IC-38 Comprehensive papers last 60 minutes. The IRDAI Phase I simulation lasts 90 minutes. Submit or wait for automatic scoring. Refreshing ends an unfinished attempt.</details>')}
 function about(){show('About InsureMock','Free independent practice for Indian insurance exams. No login required. Scores stay in this browser when local storage is available.')}

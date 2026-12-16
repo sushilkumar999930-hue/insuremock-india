@@ -12,6 +12,17 @@ Pure risk|शुद्ध जोखिम|An accidental injury can cause loss bu
 Law of large numbers|बड़ी संख्याओं का नियम|More independent similar exposures improve average loss estimates|अधिक समान स्वतंत्र जोखिमों से औसत हानि का अनुमान सुधरता है
 Moral hazard|नैतिक खतरा|A claimant deliberately inflates a repair invoice|दावेदार जानबूझकर मरम्मत का बिल बढ़ाता है
 Physical hazard|भौतिक खतरा|A damaged staircase increases the chance of a fall|टूटी सीढ़ी गिरने की आशंका बढ़ाती है
+T Motor insurance / मोटर बीमा
+Third-party liability|तृतीय पक्ष दायित्व|The insured driver injures a pedestrian who seeks compensation|बीमित चालक से पैदल यात्री घायल होता है और मुआवजा मांगता है
+Own damage|स्वयं के वाहन की क्षति|The owner seeks payment for insured collision damage to her own car|मालिक अपनी कार की बीमित टक्कर क्षति का भुगतान चाहती है
+Insured declared value|बीमित घोषित मूल्य|The schedule states the vehicle value used as the basis for a total loss settlement|अनुसूची में वाहन का वह मूल्य है जो पूर्ण हानि के निपटान का आधार है
+Voluntary deductible|स्वैच्छिक कटौती|The owner agrees to bear an extra portion of each admissible claim in exchange for a premium discount|प्रीमियम में छूट के लिए मालिक हर स्वीकार्य दावे का अतिरिक्त हिस्सा वहन करता है
+No claim bonus|दावा रहित बोनस|An eligible claim-free period earns a discount on the renewal own-damage premium|पात्र दावा रहित अवधि के बाद नवीनीकरण के स्वयं क्षति प्रीमियम में छूट मिलती है
+Zero depreciation add-on|शून्य मूल्यह्रास ऐड-ऑन|An optional benefit covers depreciation deductions on eligible replacement parts under its terms|वैकल्पिक लाभ अपनी शर्तों के अधीन बदले गए पात्र पुर्जों की मूल्यह्रास कटौती को कवर करता है
+Roadside assistance|सड़क किनारे सहायता|The driver calls a contracted service for breakdown towing under the policy|चालक वाहन खराब होने पर पॉलिसी की अनुबंधित टोइंग सेवा बुलाता है
+Endorsement|पृष्ठांकन|The insurer formally records a mid-term change to the vehicle policy|बीमाकर्ता वाहन पॉलिसी में अवधि के दौरान बदलाव को औपचारिक रूप से दर्ज करता है
+Survey report|सर्वेक्षण रिपोर्ट|An appointed assessor documents the accident damage and repair estimate|नियुक्त सर्वेक्षक दुर्घटना की क्षति और मरम्मत का अनुमान दर्ज करता है
+Salvage|अवशेष|Recoverable parts remain after the vehicle is assessed as a total loss|वाहन की पूर्ण हानि के आकलन के बाद उपयोग योग्य पुर्जे बचते हैं
 L Life products / जीवन बीमा
 Nomination|नामांकन|A policyholder designates a person to receive death proceeds|पॉलिसीधारक मृत्यु राशि पाने वाले व्यक्ति का नाम दर्ज करता है
 Assignment|समनुदेशन|Policy rights are transferred to a lender as security|ऋण की सुरक्षा के लिए पॉलिसी अधिकार बैंक को सौंपे जाते हैं
@@ -176,10 +187,34 @@ let t=exams[i][3]
 return [...new Set(t.replace('V','')+(i<3?'AUKR'+(i===1?'':'H'):i===3?'MHLGB':i<18?'FMCK':'CAKR'))]
 }
 function sets(i){
+if (exams[i][3] === "comprehensive") return Array.from({length:16}, (_,paper) => ({paper, name:"Mock Test " + (paper + 1), long:true}))
 let old=exams[i][3].match(/../g).map(pair=>({name:pair.split('').map(k=>topics[k].split(' / ')[0]).join(' & '),pair}))
 return [...old,...tracks(i).map(k=>({name:topics[k],k})),{name:'Mixed practice / मिश्रित अभ्यास',long:true},...additions(i)]
 }
+// Use a repeatable selection in both languages; rotate scenarios across papers.
+function comprehensivePaper(paper, hi) {
+  const rows = []
+  for (const [group, key] of [...'LTGCAKU'].entries()) {
+    const entries = modules[key]
+    const count = [9, 9, 8, 6, 6, 6, 6][group]
+    for (let slot = 0; slot < count; slot++) {
+      const offset = (paper * (group % 2 ? 7 : 3) + slot + group) % entries.length
+      const entry = entries[offset]
+      const reverse = (paper + slot + group) % 3 === 0
+      const answer = Number(hi) + (reverse ? 2 : 0)
+      const prompt = entry[reverse ? Number(hi) : Number(hi) + 2]
+      const instruction = reverse
+        ? (hi ? 'कौन सा उदाहरण सही है?' : 'Which example illustrates this term?')
+        : (hi ? 'सही अवधारणा चुनें।' : 'Which concept applies?')
+      const distractors = [1, 4, 7].map(step => entries[(offset + step) % entries.length][answer])
+      rows.push([topics[key].split(' / ')[Number(hi)] + ' · ' + instruction + ' ' + prompt, entry[answer], ...distractors,
+        entry[Number(hi)] + ' — ' + entry[Number(hi) + 2]])
+    }
+  }
+  return rows
+}
 function build(i,s,hi){
+if(s.paper != null)return comprehensivePaper(s.paper,hi)
 if(s.full)return simulation()
 if(s.extra!=null)return sections[names[s.extra]].slice()
 if(s.apt!=null)return aptitude(i)[s.apt]
