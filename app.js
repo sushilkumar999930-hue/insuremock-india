@@ -57,16 +57,22 @@ function choose(i){
 id=i
 const all=sets(i)
 if(exams[i][3]==='comprehensive'){
-  show(exams[i][0], '<p>Life, General &amp; Motor Insurance · 50 questions · 60 minutes per paper. Practice topics overlap across papers.</p><div class=row><button onclick="hindi=false;choose(id)" aria-pressed="'+!hindi+'">English</button><button onclick="hindi=true;choose(id)" aria-pressed="'+hindi+'">हिन्दी</button></div>'+all.map((paper,j)=>'<button class=option onclick="start('+j+')">'+(hindi?'मॉक टेस्ट '+(j+1):paper.name)+' →</button>').join(''))
+  show(exams[i][0], '<p>Life, General &amp; Motor Insurance · 50 questions · 60 minutes per paper. Mock 1 free · Mocks 2–16: ₹99 for 45 days (test mode).</p>'+ (sessionStorage.ic38Token?'<button onclick="packProfile()">My profile</button>':'') +'<div class=row><button onclick="hindi=false;choose(id)" aria-pressed="'+!hindi+'">English</button><button onclick="hindi=true;choose(id)" aria-pressed="'+hindi+'">हिन्दी</button></div>'+all.map((paper,j)=>'<button class=option onclick="start('+j+')">'+(hindi?'मॉक टेस्ट '+(j+1):paper.name)+' →</button>').join(''))
   return
 }
 show(exams[i][0],syllabus(i)+`<button class=option onclick="browse(${i})">${hindi?"प्रश्न बैंक":"Question bank"} · ${hindi?"बिना टाइमर":"Untimed"} →</button>`+([3,4,9,11,17].includes(i)?`<button class=option onclick="writing(${i})">Descriptive writing · Self-review →</button>`:"")+`<div class=row><button class="${!hindi?'primary':''}" onclick="hindi=false;choose(id)">English</button><button class="${hindi?'primary':''}" onclick="hindi=true;choose(id)">हिन्दी</button></div><p>${hindi?'हर प्रश्न के लिए एक मिनट और एक अंक। गलत उत्तर पर अंक नहीं कटेंगे।':'Drills • 1 minute per question, +1 correct, no penalty. Topics overlap. ${i===3?"Phase I simulation uses its own marking.":""}'}</p>`+all.map((s,j)=>(s.pair||s.english)&&hindi?'':`<button class=option onclick="start(${j})">${j+1}. ${s.name} · ${s.full?160:s.long?50:10} ${hindi?'प्रश्न':'Q'}</button>`).reverse().join(''))
 }
 function shuffle(arr){for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
-function start(j){
+async function start(j){
+const spec=sets(id)[j]
+let rows
+try {
+  rows=spec.paper==null ? build(id,spec,hindi) : await packPaper(j,hindi)
+} catch(error){alert(error.message);return}
+if(!rows || active || !modal.open)return
 set=j;active=true;index=0;answers=[]
 full=!!sets(id)[j].full
-let rows=build(id,sets(id)[j],hindi)
+
 questions=(full?rows:shuffle(rows)).map(q=>[q,shuffle(q.slice(1,5))])
 end=Date.now()+(full?90:sets(id)[j].paper!=null?60:questions.length)*60000
 draw();timer=setInterval(tick,500)

@@ -191,30 +191,8 @@ if (exams[i][3] === "comprehensive") return Array.from({length:16}, (_,paper) =>
 let old=exams[i][3].match(/../g).map(pair=>({name:pair.split('').map(k=>topics[k].split(' / ')[0]).join(' & '),pair}))
 return [...old,...tracks(i).map(k=>({name:topics[k],k})),{name:'Mixed practice / मिश्रित अभ्यास',long:true},...additions(i)]
 }
-// Use a repeatable selection in both languages; rotate scenarios across papers.
-function comprehensivePaper(paper, hi) {
-  const rows = []
-  for (const [group, key] of [...'LTGCAKU'].entries()) {
-    const entries = modules[key]
-    const count = [9, 9, 8, 6, 6, 6, 6][group]
-    for (let slot = 0; slot < count; slot++) {
-      const offset = (paper * (group % 2 ? 7 : 3) + slot + group) % entries.length
-      const entry = entries[offset]
-      const reverse = (paper + slot + group) % 3 === 0
-      const answer = Number(hi) + (reverse ? 2 : 0)
-      const prompt = entry[reverse ? Number(hi) : Number(hi) + 2]
-      const instruction = reverse
-        ? (hi ? 'कौन सा उदाहरण सही है?' : 'Which example illustrates this term?')
-        : (hi ? 'सही अवधारणा चुनें।' : 'Which concept applies?')
-      const distractors = [1, 4, 7].map(step => entries[(offset + step) % entries.length][answer])
-      rows.push([topics[key].split(' / ')[Number(hi)] + ' · ' + instruction + ' ' + prompt, entry[answer], ...distractors,
-        entry[Number(hi)] + ' — ' + entry[Number(hi) + 2]])
-    }
-  }
-  return rows
-}
 function build(i,s,hi){
-if(s.paper != null)return comprehensivePaper(s.paper,hi)
+
 if(s.full)return simulation()
 if(s.extra!=null)return sections[names[s.extra]].slice()
 if(s.apt!=null)return aptitude(i)[s.apt]
