@@ -1,59 +1,51 @@
-let studentClient
-async function accountClient(){
-  if(studentClient)return studentClient
-  const response=await fetch('/api/account-config')
-  const settings=await response.json()
-  if(!response.ok)throw Error(settings.error)
-  studentClient=supabase.createClient(settings.url,settings.key,{auth:{storageKey:'insuremock-student'}})
-  studentClient.auth.onAuthStateChange((event,session)=>accountButtons(!!session))
-  return studentClient
+let student
+async function accountRequest(body) {
+  const response = await fetch('/api/account-config', body ? {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  } : {})
+  const result = await response.json()
+  if (!response.ok) throw Error(result.error || 'Please try again.')
+  student = result.user
+  $('#signin').hidden = !!student
+  $('#profile').hidden = !student
+  return result
 }
-function accountButtons(signedIn){
-  $('#signin').hidden=signedIn
-  $('#signup').hidden=signedIn
-  $('#profile').hidden=!signedIn
-}
-function accountForm(signup){
-  const title=signup?'Create your profile':'Sign in'
-  show(title,'<form id="accountForm">'+(signup?'<label>Name<input name="studentName" autocomplete="name" required maxlength="80"></label>':'')+'<label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" '+(signup?'minlength="8"':'')+' required></label><button class="primary">'+title+'</button><p role="status"></p></form><button id="switchForm">'+(signup?'Already registered? Sign in':'New here? Sign up')+'</button>')
-  $('#switchForm').onclick=()=>accountForm(!signup)
-  $('#accountForm').onsubmit=async event=>{
-    event.preventDefault()
-    const form=event.target, fields=new FormData(form), submit=form.querySelector('button')
-    submit.disabled=true
-    try{
-      const auth=(await accountClient()).auth
-      const credentials={email:fields.get('email').trim(),password:fields.get('password')}
-      const result=signup?await auth.signUp({...credentials,options:{emailRedirectTo:location.origin,data:{name:fields.get('studentName').trim()}}}):await auth.signInWithPassword(credentials)
-      if(result.error)throw result.error
-      if(result.data.session)await studentProfile()
-      else form.querySelector('[role=status]').textContent='Check your email to confirm your account, then sign in.'
-    }catch(error){form.querySelector('[role=status]').textContent=error.message}
-    finally{submit.disabled=false}
+function profileView() {
+  show('My profile','<h3 id="studentName"></h3><p id="studentEmail"></p><button id="logout">Sign out</button><p role="status"></p>')
+  $('#studentName').textContent = student.name
+  $('#studentEmail').textContent = student.email
+  $('#logout').onclick = async () => {
+    try {
+      await accountRequest({action:'logout'})
+      window.google?.accounts.id.disableAutoSelect()
+      modal.close()
+    } catch(error) { modal.querySelector('[role=status]').textContent = error.message }
   }
 }
-async function studentProfile(){
-  try{
-    const auth=(await accountClient()).auth
-    const {data,error}=await auth.getUser()
-    if(error||!data.user){accountForm(false);return}
-    show('My profile','<p id="studentEmail"></p><form id="accountForm"><label>Name<input name="studentName" required maxlength="80" autocomplete="name"></label><button class="primary">Save name</button><p role="status"></p></form><button id="logout">Sign out</button>')
-    $('#studentEmail').textContent=data.user.email
-    const form=$('#accountForm')
-    form.elements.studentName.value=data.user.user_metadata.name||''
-    form.onsubmit=async event=>{
-      event.preventDefault()
-      const {error}=await auth.updateUser({data:{name:form.elements.studentName.value.trim()}})
-      form.querySelector('[role=status]').textContent=error?error.message:'Profile saved.'
-    }
-    $('#logout').onclick=async()=>{
-      const {error}=await auth.signOut({scope:'local'})
-      if(error)form.querySelector('[role=status]').textContent=error.message
-      else modal.close()
-    }
-  }catch(error){alert(error.message)}
+async function googleLogin() {
+  show('Student account','<div id="googleButton"></div><p id="loginStatus" role="status">Opening Google sign-in…</p>')
+  const status = $('#loginStatus')
+  try {
+    const {clientId} = await accountRequest()
+    if (student) return profileView()
+    if (!window.google?.accounts?.id) await new Promise((resolve,reject) => {
+      const script = document.createElement('script')
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.onload = resolve
+      script.onerror = () => reject(Error('Google sign-in could not load. Please try again.'))
+      document.head.append(script)
+    })
+    google.accounts.id.initialize({client_id:clientId, callback:async ({credential}) => {
+      try { await accountRequest({credential}); profileView() }
+      catch(error) { status.textContent = error.message }
+    }})
+    google.accounts.id.renderButton($('#googleButton'),{type:'standard',text:'continue_with',size:'large'})
+    status.textContent = ''
+  } catch(error) { status.textContent = error.message }
 }
-$('#signin').onclick=()=>accountForm(false)
-$('#signup').onclick=()=>accountForm(true)
-$('#profile').onclick=studentProfile
-accountClient().catch(()=>accountButtons(false))
+$('#signin').onclick = googleLogin
+$('#profile').onclick = async () => {
+  try { await accountRequest(); if(student) profileView(); else await googleLogin() }
+  catch(error) { alert(error.message) }
+}
+accountRequest().catch(()=>{})
