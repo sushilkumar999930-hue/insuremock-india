@@ -13,13 +13,13 @@ async function passStatus(){
   return packCall('status')
 }
 async function showPlans(){
-  show('IC-38 access plans','<p>Try Mock 1 free. Both passes include 14 practice tests, a bonus Mock 16 and unlimited online attempts in English and Hindi.</p><button class="option" data-plan="short">45 days · ₹99</button><button class="option" data-plan="annual">365 days · ₹599</button><p id="planStatus" role="status"></p>')
+  show('IC-38 access plans','<p>One free Mock 1 attempt per Google account. Both passes include 14 practice tests, a bonus Mock 16 and unlimited online attempts in English and Hindi.</p><button class="option" data-plan="short">45 days · ₹99</button><button class="option" data-plan="annual">365 days · ₹599</button><p id="planStatus" role="status"></p>')
   const status=document.querySelector('#planStatus')
   const buttons=Array.from(modal.querySelectorAll('[data-plan]'))
   buttons.forEach(button=>button.disabled=true)
   try{
     const config=await packCall('config')
-    if(!config.ready){status.textContent='Purchases open soon. You can take Mock 1 now.';return}
+    if(!config.ready){status.textContent='Purchases open soon.';return}
     if(student){
       const pass=await passStatus()
       if(pass.active){status.textContent='Pass active until '+new Date(pass.expires).toLocaleDateString('en-IN');return}
@@ -52,7 +52,11 @@ async function showPlans(){
 }
 async function packPaper(paper,hi){
   const lang=hi?'hi':'en'
-  if(!paper)return (await fetch('/0-'+lang+'.json')).json()
-  if(student && (await packCall('config')).ready && (await passStatus()).active)return packCall('paper',{paper,lang})
+  if(!student){await googleLogin();return}
+  if((await packCall('config')).ready && (await passStatus()).active)return packCall('paper',{paper,lang})
+  if(paper===0){
+    const result=await packCall('trial',{lang})
+    if(Array.isArray(result))return result
+  }
   await showPlans()
 }

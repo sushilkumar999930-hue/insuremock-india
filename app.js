@@ -53,24 +53,27 @@ modal.oncancel=e=>{e.preventDefault();leave()}
 let hindi=false,full=false
 function openFreeMock(){
   id=exams.findIndex(exam=>exam[3]==='comprehensive')
-  show('IC-38 · Free mock 1','<p>50 questions · 60 minutes</p><button class="option" onclick="hindi=false;start(0)">Start in English →</button><button class="option" onclick="hindi=true;start(0)">हिन्दी में शुरू करें →</button>')
+  show('IC-38 · Free mock 1','<p>50 questions · 60 minutes. Starting uses your one free IC-38 Comprehensive attempt.</p><button class="option" onclick="hindi=false;start(0)">Start in English →</button><button class="option" onclick="hindi=true;start(0)">हिन्दी में शुरू करें →</button>')
 }
 function choose(i){
 id=i
 const all=sets(i)
 if(exams[i][3]==='comprehensive'){
-  show(exams[i][0], '<p>Life, General &amp; Motor · 50 questions · 60 minutes. Try Mock 1 free.</p><button class="primary" onclick="showPlans()">View access plans</button><div class=row><button onclick="hindi=false;choose(id)">English</button><button onclick="hindi=true;choose(id)">हिन्दी</button></div>'+all.map((paper,j)=>'<button class=option onclick="start('+j+')">'+(hindi?'मॉक टेस्ट '+(j+1):paper.name)+' · '+(j===0?'Free':j===15?'Pass bonus':'Pass')+'</button>').join(''))
+  show(exams[i][0], '<p>Life, General &amp; Motor · 50 questions · 60 minutes. One free start on Mock 1 per Google account.</p><button class="primary" onclick="showPlans()">View access plans</button><div class=row><button onclick="hindi=false;choose(id)">English</button><button onclick="hindi=true;choose(id)">हिन्दी</button></div>'+all.map((paper,j)=>'<button class=option onclick="start('+j+')">'+(hindi?'मॉक टेस्ट '+(j+1):paper.name)+' · '+(j===0?'Free':j===15?'Pass bonus':'Pass')+'</button>').join(''))
   return
 }
 show(exams[i][0],syllabus(i)+`<button class=option onclick="browse(${i})">${hindi?"प्रश्न बैंक":"Question bank"} · ${hindi?"बिना टाइमर":"Untimed"} →</button>`+([3,4,9,11,17].includes(i)?`<button class=option onclick="writing(${i})">Descriptive writing · Self-review →</button>`:"")+`<div class=row><button class="${!hindi?'primary':''}" onclick="hindi=false;choose(id)">English</button><button class="${hindi?'primary':''}" onclick="hindi=true;choose(id)">हिन्दी</button></div><p>${hindi?'हर प्रश्न के लिए एक मिनट और एक अंक। गलत उत्तर पर अंक नहीं कटेंगे।':'Drills • 1 minute per question, +1 correct, no penalty. Topics overlap. ${i===3?"Phase I simulation uses its own marking.":""}'}</p>`+all.map((s,j)=>(s.pair||s.english)&&hindi?'':`<button class=option onclick="start(${j})">${j+1}. ${s.name} · ${s.full?160:s.long?50:10} ${hindi?'प्रश्न':'Q'}</button>`).reverse().join(''))
 }
 function shuffle(arr){for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+let starting=false
 async function start(j){
+if(starting||active)return
+starting=true
 const spec=sets(id)[j]
 let rows
 try {
   rows=spec.paper==null ? build(id,spec,hindi) : await packPaper(j,hindi)
-} catch(error){alert(error.message);return}
+} catch(error){alert(error.message);return} finally {starting=false}
 if(!rows || active || !modal.open)return
 set=j;active=true;index=0;answers=[]
 full=!!sets(id)[j].full
