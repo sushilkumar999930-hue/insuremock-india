@@ -1,5 +1,5 @@
 const {createHmac,timingSafeEqual}=require('node:crypto')
-const {SUPABASE_URL:url,SUPABASE_SERVICE_ROLE_KEY:service,
+const {SUPABASE_URL:url,IC38_ENTITLEMENT_KEY:entitlementKey,
   RAZORPAY_KEY_ID:key,RAZORPAY_KEY_SECRET:secret}=process.env
 const {OAuth2Client}=require('google-auth-library')
 const verifier=new OAuth2Client()
@@ -20,7 +20,7 @@ module.exports=async(req,res)=>{
   if(req.method!=='POST')return res.status(405).end()
   if(req.headers.origin!=='https://'+req.headers.host)return res.status(403).end()
   const {action,order,paymentId,signature,paper,lang,plan}=req.body||{}
-  const ready=Boolean(url&&service&&secret&&/^rzp_(live|test)_/.test(key||''))
+  const ready=Boolean(url&&entitlementKey&&secret&&/^rzp_(live|test)_/.test(key||''))
   if(action==='config')return res.json({ready,mode})
   if(action==='trial'){
     const token=req.cookies?.['__Host-insuremock']
@@ -41,8 +41,10 @@ module.exports=async(req,res)=>{
     if(!payload.email_verified||!payload.sub)throw Error()
     user={id:payload.sub}
   }catch{return res.status(401).json({error:'Sign in with Google to continue.'})}
-  const headers={apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'}
-  const table=url+'/rest/v1/ic38_google_passes'
+  const entitlement=(action,fields={})=>request(url+'/functions/v1/ic38-entitlements',{
+    method:'POST',headers:{Authorization:'Bearer '+entitlementKey,'Content-Type':'application/json'},
+    body:JSON.stringify({action,user:user.id,mode,...fields})
+  })
   try{
     if(action==='verify'){
       if(!/^order_[a-zA-Z0-9]+$/.test(order)||!/^pay_[a-zA-Z0-9]+$/.test(paymentId)||!/^\w{64}$/.test(signature))return res.status(400).end()
@@ -50,11 +52,9 @@ module.exports=async(req,res)=>{
       if(!timingSafeEqual(Buffer.from(expected),Buffer.from(signature)))return res.status(403).end()
       const [o,p]=await Promise.all([payment('orders/'+order),payment('payments/'+paymentId)])
       if(o.notes?.user!==user.id||!plans.has(o.notes?.plan)||p.order_id!==o.id||p.status!=='captured'||p.amount!==plans.get(o.notes.plan).amount||p.currency!=='INR')return res.status(409).json({error:'Payment capture pending. Retry verification shortly.'})
-      await request(table+'?on_conflict=payment_id',{method:'POST',headers:{...headers,Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({payment_id:p.id,user_id:user.id,mode,expires_at:new Date((p.created_at+plans.get(o.notes.plan).days*86400)*1000).toISOString()})})
+      return res.json(await entitlement('grant',{payment:p.id,expires:new Date((p.created_at+plans.get(o.notes.plan).days*86400)*1000).toISOString()}))
     }
-    const passes=await request(table+'?user_id=eq.'+encodeURIComponent(user.id)+'&mode=eq.'+mode+'&select=expires_at&order=expires_at.desc&limit=1',{headers})
-    const expires=passes[0]?.expires_at
-    const active=Date.parse(expires)>Date.now()
+    const {active,expires}=await entitlement('status')
     if(action==='order'&&!active){
       if(!plans.has(plan))return res.status(400).end()
       const {amount}=plans.get(plan)
@@ -65,7 +65,7 @@ module.exports=async(req,res)=>{
       if(!active)return res.status(402).json({error:'Pack required'})
       if(!Number.isInteger(paper)||paper<0||paper>15||!['hi','en'].includes(lang))return res.status(400).end()
       if(paper===0)return res.json(firstPaper[lang])
-      return res.json(await request(url+'/storage/v1/object/authenticated/ic38-test-papers/'+paper+'-'+lang+'.json',{headers}))
+      return res.json(await entitlement('paper',{paper,lang}))
     }
     return res.json({active,expires})
   }catch{return res.status(502).json({error:'Could not complete request. Please retry.'})}
