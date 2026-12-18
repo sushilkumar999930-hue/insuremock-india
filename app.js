@@ -13,8 +13,6 @@ const paths=[
 'M12 2a10 10 0 1 0 .01 0M7 12l3 3 7-7']
 const icon=i=>'<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'
 $('#progress').insertAdjacentHTML('afterbegin',icon(6))
-$('#free').insertAdjacentHTML('afterbegin',icon(10))
-$('.benefits').innerHTML=['English + हिन्दी','Instant results','Detailed solutions'].map(x=>'<span>'+icon(10)+x+'</span>').join('')
 let exams=[
 ['IC-38 Life Insurance','Life Insurance Agent',1,'CLAK'],
 ['IC-38 General Insurance','General Insurance Agent',1,'CGUK'],
@@ -53,6 +51,10 @@ modal.scrollTop=0
 function leave(){if(active&&!confirm('Exit and discard this attempt?'))return;active=false;clearInterval(timer);modal.close()}
 modal.oncancel=e=>{e.preventDefault();leave()}
 let hindi=false,full=false
+function openFreeMock(){
+  id=exams.findIndex(exam=>exam[3]==='comprehensive')
+  show('IC-38 · Free mock 1','<p>50 questions · 60 minutes</p><button class="option" onclick="hindi=false;start(0)">Start in English →</button><button class="option" onclick="hindi=true;start(0)">हिन्दी में शुरू करें →</button>')
+}
 function choose(i){
 id=i
 const all=sets(i)
