@@ -28,6 +28,8 @@ let exams=[
 ['Insurance Marketing Firm','Insurance salesperson practice',1,'ARLC'],
 ['PoSP','Point of Sales Person practice',1,'ACGH'],
 ['IC-38 Comprehensive Mock Test','Life, General and Motor Insurance',1,'comprehensive']]
+// Stable public SEO route slugs; the exam array index continues to drive the existing simulator.
+const examSlugs=["ic-38-life-insurance","ic-38-general-insurance","ic-38-health-insurance","irdai-assistant-manager","lic-aao","lic-ado","lic-assistant","niacl-ao","niacl-assistant","nicl-ao","nicl-assistant","uiic-ao","uiic-assistant","oicl-ao","oicl-assistant","gic-assistant-manager","aic-management-trainee","ecgc-po","iii-licentiate","iii-associateship","iii-fellowship","insurance-broker","insurance-surveyor","corporate-agent","insurance-marketing-firm","posp","ic-38-comprehensive"];
 const categories=['All Exams','IC-38 & Agents','IRDAI','Recruitment','Professional'],colors=[['#00856b','#def8ee'],['#3069d9','#e6efff'],['#8050ce','#f2eaff'],['#bc6916','#fff1df'],['#147498','#def5fd'],['#ca5079','#ffeaf1']]
 let filter=0,search=$('input')
 function render(f=filter){
@@ -36,7 +38,7 @@ $('.filters').innerHTML=categories.map((x,i)=>`<button class="${i===f?'on':''}" 
 $('.grid').innerHTML=exams.map(([name,desc,c,t],i)=>{
 if(f&&c!==f||!normalize(name+desc+categories[c]).includes(normalize(search.value)))return ''
 let [fg,bg]=colors[i%6]
-return `<article style="--bg:${bg};--fg:${fg}"><div class=row><div class=icon>${icon(i<4?i:c===4?5:4)}</div><small>${i<3?'IC-38':c===1?'Agent':categories[c]}</small></div><h3>${name}</h3><p>${desc}</p><div class=meta><span>${icon(7)}${sets(i).length} Mock Tests</span><span>${icon(8)}${t==="comprehensive"?"60":i===3?"10–90":"10–50"} min</span></div><button onclick="choose(${i})">View Tests ${icon(9)}</button></article>`
+return `<article style="--bg:${bg};--fg:${fg}"><div class=row><div class=icon>${icon(i<4?i:c===4?5:4)}</div><small>${i<3?'IC-38':c===1?'Agent':categories[c]}</small></div><h3>${name}</h3><p>${desc}</p><div class=meta><span>${icon(7)}${sets(i).length} Mock Tests</span><span>${icon(8)}${t==="comprehensive"?"60":i===3?"10–90":"10–50"} min</span></div><a class="exam-detail-link" href="/mock-tests/${examSlugs[i]}/">${name} preparation topics &amp; exam pattern</a><button onclick="choose(${i})">View Tests ${icon(9)}</button></article>`
 }).join('')||'No matches. Try another exam or filter.'
 }
 function normalize(x){return x.toLowerCase().replace(/[^a-z0-9]/g,'')}
@@ -105,4 +107,9 @@ show(hindi?'उत्तर समीक्षा':'Answer review',`<h2>${score}
 }
 function historyView(){show('My Progress','<p>Attempts on this browser</p>'+(records.map(r=>`<button class=option onclick="choose(${r.id})">${r.date} · ${exams[r.id][0]} · Mock ${r.set+1} <b>${r.score}/${r.total||10}</b></button>`).join('')||'Complete your first mock test to see your scores here.'))}
 function faq(){show('FAQs','<details open><summary>How many exams are covered?</summary>27 practice tracks, counting IC-38 streams separately. Availability and eligibility vary by notification.</details><details><summary>Are these official papers?</summary>No. These original practice sets share questions across exams. Check each test menu for source dates and scope. Check official notices for current patterns.</details><details><summary>How do tests work?</summary>Short drills last 10 minutes and mixed tests last 50 minutes. IC-38 Comprehensive papers last 60 minutes. The IRDAI Phase I simulation lasts 90 minutes. Submit or wait for automatic scoring. Refreshing ends an unfinished attempt.</details>')}
-function about(){show('About InsureMock','Independent insurance exam practice. Try IC-38 Mock 1 as a guest. Paid passes use Google sign-in. Scores stay in this browser when local storage is available.')}
+function about(){show('About InsureMock','Independent insurance exam practice. One free IC-38 comprehensive Mock 1 start per Google account. Paid passes use the same account. Scores stay in this browser when local storage is available.')}
+
+// Old home and #tests links keep working. Deep links open the relevant test menu only;
+// starting a test, signing in, consuming a trial or paying still requires the existing user action.
+const linkedExam = new URLSearchParams(window.location.search).get('exam');
+if(linkedExam){const linkedIndex=examSlugs.indexOf(linkedExam);if(linkedIndex>=0)choose(linkedIndex)}
