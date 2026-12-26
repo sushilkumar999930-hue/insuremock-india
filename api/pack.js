@@ -63,7 +63,7 @@ module.exports=async(req,res)=>{
     }
     if(action==='paper'){
       if(!active)return res.status(402).json({error:'Pack required'})
-      if(!Number.isInteger(paper)||paper<0||paper>64||!['hi','en'].includes(lang))return res.status(400).end()
+      if(!Number.isInteger(paper)||paper<0||paper>149||!['hi','en'].includes(lang))return res.status(400).end()
       return res.json(await entitlement('paper',{paper,lang}))
     }
     return res.json({active,expires})
